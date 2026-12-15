@@ -1,0 +1,22 @@
+; Enhanced Edition packs: data/<folder>/X is read from sh2e/<folder>/X when it exists (1 = on).
+; The title and save screen art always comes from sh2e/ when it is there.
+; movie: the FMV pack's 1080p60 videos (the Switch drops frames decoding them; 0 plays the original videos).
+pic=1
+menu=1
+bg=1
+bg2=1
+chr=1
+chr2=1
+font=1
+etc=1
+sound=1
+movie=1
+; resolution=1920x1080   the default; 1280x720 for a lighter game; 960x720 is the original 4:3
+; handheld=720           lines the screen-sized render targets are drawn with in handheld mode (then scaled to
+; docked=0               the screen), and docked; the defaults (720p handheld, 1080p docked). 0 draws them at
+;                        the game's resolution
+; FlashlightToggleSFX=0  no click when the flashlight is switched (sh2e/sound/extra/flashlight_on/off.wav)
+; PreserveSoundsOnLoad=0 the game's own load and save sounds instead of sh2e/sound/extra/g_start.wav and
+;                        save_sound.wav, which keep playing through the loading screen
+; cores=1                every game thread on one core (fallback if the music ever loops)
+; log=1                  write sh2.log for bug reports (off by default; crashes always go to sh2-crash.log)

@@ -1,0 +1,30 @@
+{
+  "version": 3,
+  "name": "SilentHill2.zip",
+  "items": [
+    "Silent Hill 2.sh",
+    "SilentHill2/"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Silent Hill 2",
+    "porter": [
+      "cutarev (sh2-nx)",
+      "Brandon"
+    ],
+    "desc": "Silent Hill 2 PC Enhanced Edition static recompilation port for Linux ARM64 handhelds (R36S, RG35XX Pro, ArkOS, Knulli, muOS).",
+    "inst": "1. Generate SilentHill2/sh2_recomp.so once on your PC from your own Enhanced Edition sh2pc.exe using SH2-Bin-Generator. 2. Copy your Silent Hill 2 PC game files (sh2pc.exe, data/, sh2e/) into SilentHill2/game/.",
+    "genres": [
+      "adventure",
+      "action"
+    ],
+    "image": null,
+    "rtr": false,
+    "exp": false,
+    "runtime": [],
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ]
+  }
+}
