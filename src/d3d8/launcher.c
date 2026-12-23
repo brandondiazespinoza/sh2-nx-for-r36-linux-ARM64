@@ -807,7 +807,7 @@ static void check_for_updates(void) {
     char tag[64] = {0}, url[512] = {0};
     int ok = buf && n > 0 && json_extract_str(buf, "tag_name", tag, sizeof tag);
     if (ok && buf) {
-        const char *hit = strstr(buf, "SilentHill2-r36s-release.zip");
+        const char *hit = strstr(buf, "SilentHill2-r36s-release");
         if (hit) {
             const char *dl = hit;
             while (dl > buf && strncmp(dl, "\"browser_download_url\"", 22) != 0) dl--;
