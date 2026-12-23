@@ -65,15 +65,13 @@ External Bluetooth/USB controllers are automatically detected and hot-switched o
    - **R36S (ArkOS / dArkOS):** `/roms/ports/` (or `/ports/`)
    - **RG35XX Pro (Knulli / ArchR):** `/roms/ports/`
    - **muOS:** `Silent Hill 2.sh` in `ROMS/PORTS/` and `SilentHill2/` in `ports/`
-3. Copy `GAME_FILE/sh2_recomp.so` into `ports/SilentHill2/sh2_recomp.so` (next to `sh2`).
-4. *(Optional, for 3rd-person Camera Mod)* Copy `GAME_FILE/otsmod/` into `ports/SilentHill2/otsmod/`.
+3. Copy **everything inside `GAME_FILE/`** (`sh2_recomp.so`, `otsmod/`, and `game/` if you downloaded Language Packs) directly into **`ports/SilentHill2/`** (merging with the existing folders).
 
 ### 3. Copy Your Game Files
 Copy from your PC installation into `ports/SilentHill2/game/`:
 - **`sh2pc.exe`**
 - **`data/`** (full folder)
 - **`sh2e/`** (full folder, or **Lite**: keep only `sh2e/pic/etc/start0*`, `sh2e/menu/mc/savebg*`, `sh2e/sound/`, and `sh2e/font/`)
-- *(Optional)* Copy `GAME_FILE/game/lang/` into `ports/SilentHill2/game/lang/` if you downloaded Language Packs.
 
 Launch **Silent Hill 2** from **Ports**! Use **Check for Updates** in the main menu to update `sh2` in the future without recompiling `sh2_recomp.so`.
 
@@ -100,15 +98,13 @@ Launch **Silent Hill 2** from **Ports**! Use **Check for Updates** in the main m
    - **R36S (ArkOS / dArkOS):** `/roms/ports/` (o `/ports/`)
    - **RG35XX Pro (Knulli / ArchR):** `/roms/ports/`
    - **muOS:** `Silent Hill 2.sh` en `ROMS/PORTS/` y `SilentHill2/` en `ports/`
-3. Copia `GAME_FILE/sh2_recomp.so` dentro de `ports/SilentHill2/sh2_recomp.so` (junto a `sh2`).
-4. *(Opcional, para el mod de 3ª persona)* Copia `GAME_FILE/otsmod/` dentro de `ports/SilentHill2/otsmod/`.
+3. Copia **todo lo que está dentro de `GAME_FILE/`** (`sh2_recomp.so`, `otsmod/` y `game/` si descargaste paquetes de idioma) directamente dentro de **`ports/SilentHill2/`** (combinando las carpetas).
 
 ### 3. Copiar los Archivos del Juego
 Copia desde tu PC hacia `ports/SilentHill2/game/`:
 - **`sh2pc.exe`**
 - **`data/`** (carpeta completa)
 - **`sh2e/`** (carpeta completa, o **modo Lite**: deja solo `sh2e/pic/etc/start0*`, `sh2e/menu/mc/savebg*`, `sh2e/sound/` y `sh2e/font/`)
-- *(Opcional)* Copia `GAME_FILE/game/lang/` dentro de `ports/SilentHill2/game/lang/` si descargaste paquetes de idioma.
 
 Abre **Silent Hill 2** desde **Ports**. Para futuras actualizaciones solo usa **Check for Updates** en el menú principal sin volver a compilar `sh2_recomp.so`.
 
