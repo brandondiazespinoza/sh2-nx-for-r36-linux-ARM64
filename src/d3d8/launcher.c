@@ -237,7 +237,7 @@ static Opt opts[] = {
     {"Audio Mode",          "SH2_MONO",          {"0", "1"},                         {"Stereo", "Mono"},                                 1, 1, 1, 1, 0},
     {"Camera Mod",          "SH2_CAM_MOD",       {"", "ots"},                        {"Off", "OTS (3rd)"},                             0, 0, 0, 1, 0},
     {"Modern Controls",     "SH2_MODERN_CAM",    {"", "1"},                          {"Off", "On"},                                      0, 0, 0, 1, 1},
-    {"Camera Sens.",        "SH2_CAM_SENS",      {"0.6", "1.0", "1.4", "1.8", "2.2"}, {"Low (0.6x)", "Normal (1.0x)", "Medium (1.4x)", "High (1.8x)", "Max (2.2x)"}, 1, 1, 1, 1, 1},
+    {"Camera Sens.",        "SH2_CAM_SENS",      {"0.6", "1.0", "1.4", "1.8", "2.2"}, {"Low (0.6x)", "Normal (1.0x)", "Medium (1.4x)", "High (1.8x)", "Max (2.2x)"}, 3, 3, 3, 1, 1},
     {"Health Cross",        "SH2_DISABLE_RED_CROSS", {"", "1"},                      {"On", "Off"},                                      0, 0, 0, 1, 0},
     {"Infinite Sprint",     "SH2_INF_STAMINA",   {"", "1"},                          {"Off", "On"},                                      0, 0, 0, 1, 1},
     {"Tourist Mode",        "SH2_STORY_MODE",    {"", "1"},                          {"Off", "On"},                                      0, 0, 0, 1, 0},
