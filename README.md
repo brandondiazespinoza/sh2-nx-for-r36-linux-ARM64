@@ -14,6 +14,10 @@ This port separates the open-source host engine from the user-generated recompil
 
 Because they are split, **future port updates only replace `sh2` on your console** — you never have to recompile `sh2pc.exe` again.
 
+> **Upgrading from a pre-release version (`sh2.bin`):** If you previously installed a pre-release build where you had to generate a monolithic `sh2.bin`, you **must recompile your copy** using `SH2-Bin-Generator` (to generate `sh2_recomp.so`) and **delete the old `sh2.bin` executable** from `SilentHill2/`.
+>
+> **Actualización desde una versión de prelanzamiento (`sh2.bin`):** Si ya tenías instalada una versión anterior donde todavía se generaba `sh2.bin`, **es necesario volver a compilar tu copia** con `SH2-Bin-Generator` (para generar `sh2_recomp.so`) y **eliminar el viejo ejecutable `sh2.bin`** de `SilentHill2/`.
+
 ---
 
 ## Default Controls
