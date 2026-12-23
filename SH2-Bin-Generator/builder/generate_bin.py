@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Cross-platform Silent Hill 2 sh2.bin Generator (Windows, macOS, Linux).
+"""Cross-platform Silent Hill 2 sh2_recomp.so Generator (Windows, macOS, Linux).
 
 Can be invoked in two ways:
   1. Standalone (macOS / Linux / Windows with Python 3):
        python3 builder/generate_bin.py [optional/path/to/sh2pc.exe]
      Automatically downloads portable Zig 0.15.2 and Capstone 5.0.9 wheel into
      the user's cache dir (no pip/root required), opens a native file picker if
-     sh2pc.exe is not passed, and outputs GAME_FILE/sh2.bin.
+     sh2pc.exe is not passed, and outputs GAME_FILE/sh2_recomp.so.
   2. From generate_bin.ps1 (Windows PowerShell wrapper):
        python.exe builder/generate_bin.py <zig.exe> <sh2pc.exe> <work_dir> <out_bin>
 """

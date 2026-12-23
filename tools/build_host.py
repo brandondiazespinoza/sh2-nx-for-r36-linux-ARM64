@@ -178,6 +178,8 @@ def main():
     cxx_flags = ["-std=c++20", "-O3", CPU, "-fno-math-errno", "-fno-exceptions", "-fno-rtti",
                  "-w", f"-I{p('third_party', 'etcpak')}"] + dbg + sysflags
 
+    if not glob.glob(p("src", "game", "*.c")):
+        sys.exit("error: src/game/*.c is empty (check repo checkout / .gitignore).")
     c_srcs = sorted(sum((glob.glob(p("src", d, "*.c")) for d in ("runtime", "win32", "d3d8", "game")), []))
     cxx_srcs = [p("third_party", "etcpak", n) for n in
                 ("ProcessRGB.cpp", "Tables.cpp", "Dither.cpp", "sh2_etc_wrap.cpp")]

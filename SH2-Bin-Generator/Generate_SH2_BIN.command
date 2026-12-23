@@ -1,5 +1,5 @@
 #!/bin/sh
-# macOS double-click launcher (Finder) for Silent Hill 2 sh2.bin Generator
+# macOS double-click launcher (Finder) for Silent Hill 2 sh2_recomp.so Generator
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$DIR"
