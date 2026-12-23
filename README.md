@@ -41,4 +41,27 @@ External Bluetooth/USB controllers are automatically detected and hot-switched o
 - `third_party/` — `xboxrecomp` toolchain templates and headers
 - `tools/` — Clean-room patcher, `pe2xbe`, `seeds.json`, `recomp_hunks.json`, `engine_subs.json`
 - `SH2-Bin-Generator/` — Cross-platform (Windows / macOS / Linux) `sh2_recomp.so` generator
-- `release/` — PortMaster launcher (`Silent Hill 2.sh`), `Cover.png`, `port.json`, `env.txt`, `README.txt`
+- `release/` — PortMaster launcher (`Silent Hill 2.sh`), `Cover.png`, `port.json`, `env.txt`, `README.txt`, and `SilentHill2/lib/` (FFmpeg shared libraries, see below)
+- `CMakeLists.txt`, `Makefile`, `tools/build_host.py` — build the host `sh2`
+
+---
+
+## Building the host (`sh2`)
+
+The host does **not** need `src/recomp/gen/`; it links against the generated `sh2_recomp.so` (`DT_NEEDED` + `RUNPATH $ORIGIN`, no `dlopen`) and exports its engine symbols (`-rdynamic`).
+
+```sh
+# zig in PATH (or ZIG=/path/to/zig), or aarch64-linux-gnu-gcc/g++
+make RECOMP_SO=/path/to/sh2_recomp.so SYSROOT=/path/to/aarch64-sysroot
+# or: python3 tools/build_host.py --recomp-so /path/to/sh2_recomp.so --sysroot ... --include ... --libdir ...
+# output: build/sh2  (checked at the end: NEEDED sh2_recomp.so, RUNPATH $ORIGIN)
+```
+
+Without `--recomp-so` a link-only **stub** is used (the result will not run). CMake alternative: `cmake -S . -B build -DSH2_RECOMP_SO=/path/to/sh2_recomp.so`.
+Cross-building needs the aarch64 headers/libs of SDL2 and FFmpeg (`--sysroot`, `--include`, `--libdir`).
+
+---
+
+## Bundled third-party libraries (LGPL)
+
+`release/SilentHill2/lib/` ships unmodified FFmpeg shared libraries (`libavcodec.so.60`, `libavformat.so.60`, `libavutil.so.58`, `libswresample.so.4`, `libswscale.so.7`), licensed under the **LGPL v2.1+** (https://ffmpeg.org/legal.html). They are dynamically linked and can be replaced by any compatible build. They are bundled because handheld firmwares such as Knulli do not provide them. FFmpeg source: https://ffmpeg.org/download.html. See `release/SilentHill2/lib/NOTICE-LGPL.txt`.

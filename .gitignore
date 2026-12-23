@@ -1,0 +1,17 @@
+build/
+GAME_FILE/
+game/
+*.bin
+*.so
+*.so.*
+!release/SilentHill2/lib/*.so.*
+*.o
+*.a
+*.exe
+*.xbe
+*.log
+*.zip
+__pycache__/
+*.pyc
+src/recomp/gen/
+recomp_*.c

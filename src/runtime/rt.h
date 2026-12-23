@@ -12,6 +12,9 @@ static inline uint32_t GVA(const void *p) {
 }
 #define GSTR(va) ((const char *)GPTR(va))
 
+/* Provided by the generated recompiled module (sh2_recomp.so / src/recomp/gen/recomp_dispatch.c). */
+int recomp_dispatch_init(void);
+
 /* Arguments of a bridged call: the guest pushed them, then the return address. */
 #define ARG(n) MEM32(g_esp + 4 + 4 * (n))
 #define ARGF(n) MEMF(g_esp + 4 + 4 * (n))

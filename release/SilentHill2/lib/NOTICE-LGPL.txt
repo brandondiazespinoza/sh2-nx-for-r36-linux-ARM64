@@ -1,0 +1,5 @@
+FFmpeg shared libraries (libavcodec.so.60, libavformat.so.60, libavutil.so.58,
+libswresample.so.4, libswscale.so.7) are bundled unmodified and licensed under the
+GNU LGPL v2.1 or later. See https://ffmpeg.org/legal.html and https://ffmpeg.org/download.html
+for license text and source. They are dynamically linked: you may replace them with any
+compatible build of the same sonames.
