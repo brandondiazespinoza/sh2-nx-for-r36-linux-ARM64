@@ -44,6 +44,76 @@ External Bluetooth/USB controllers are automatically detected and hot-switched o
 
 ---
 
+## Installation Guide (Using Releases)
+
+### 1. Generate `sh2_recomp.so` on your PC
+1. Download **`SH2-Bin-Generator-Windows-v*.zip`**, **`SH2-Bin-Generator-macOS-v*.zip`**, or **`SH2-Bin-Generator-Linux-v*.zip`** from the [Releases page](https://github.com/brandondiazespinoza/sh2-nx-for-r36-linux-ARM64/releases) and extract it.
+2. Run the launcher for your OS:
+   - **Windows:** double-click `Generar_SH2_BIN.bat`
+   - **macOS:** double-click `Generate_SH2_BIN.command` (or run `./generate_sh2_bin.sh` in Terminal)
+   - **Linux:** run `chmod +x generate_sh2_bin.sh && ./generate_sh2_bin.sh`
+   *(First run automatically downloads portable Zig 0.15.2 and Capstone into your user cache.)*
+3. Select your legal Enhanced Edition **`sh2pc.exe`** when prompted.
+4. Once compilation finishes:
+   - `GAME_FILE/sh2_recomp.so` is created.
+   - `GAME_FILE/otsmod/` (3rd-person camera map fixes) is downloaded automatically (if your system lacks `.rar` extraction, the script prints the link to copy them manually).
+   - You can optionally pick Enhanced Edition **Language Packs** (`es_es`, `pt_br`, `pl`, `uk`, `zh_cn`), saved to `GAME_FILE/game/lang/`.
+
+### 2. Install the Port on your SD Card
+1. Download **`SilentHill2-r36s-release-v*.zip`** from [Releases](https://github.com/brandondiazespinoza/sh2-nx-for-r36-linux-ARM64/releases) and extract it.
+2. Copy `Silent Hill 2.sh` and the `SilentHill2/` folder into your handheld's `ports/` directory:
+   - **R36S (ArkOS / dArkOS):** `/roms/ports/` (or `/ports/`)
+   - **RG35XX Pro (Knulli / ArchR):** `/roms/ports/`
+   - **muOS:** `Silent Hill 2.sh` in `ROMS/PORTS/` and `SilentHill2/` in `ports/`
+3. Copy `GAME_FILE/sh2_recomp.so` into `ports/SilentHill2/sh2_recomp.so` (next to `sh2`).
+4. *(Optional, for 3rd-person Camera Mod)* Copy `GAME_FILE/otsmod/` into `ports/SilentHill2/otsmod/`.
+
+### 3. Copy Your Game Files
+Copy from your PC installation into `ports/SilentHill2/game/`:
+- **`sh2pc.exe`**
+- **`data/`** (full folder)
+- **`sh2e/`** (full folder, or **Lite**: keep only `sh2e/pic/etc/start0*`, `sh2e/menu/mc/savebg*`, `sh2e/sound/`, and `sh2e/font/`)
+- *(Optional)* Copy `GAME_FILE/game/lang/` into `ports/SilentHill2/game/lang/` if you downloaded Language Packs.
+
+Launch **Silent Hill 2** from **Ports**! Use **Check for Updates** in the main menu to update `sh2` in the future without recompiling `sh2_recomp.so`.
+
+---
+
+## Guía de Instalación (usando Releases)
+
+### 1. Generar `sh2_recomp.so` en tu PC
+1. Descarga **`SH2-Bin-Generator-Windows-v*.zip`**, **`SH2-Bin-Generator-macOS-v*.zip`** o **`SH2-Bin-Generator-Linux-v*.zip`** desde [Releases](https://github.com/brandondiazespinoza/sh2-nx-for-r36-linux-ARM64/releases) y descomprímelo.
+2. Ejecuta el archivo según tu sistema:
+   - **Windows:** doble clic en `Generar_SH2_BIN.bat`
+   - **macOS:** doble clic en `Generate_SH2_BIN.command` (o `./generate_sh2_bin.sh` en Terminal)
+   - **Linux:** `chmod +x generate_sh2_bin.sh && ./generate_sh2_bin.sh`
+   *(La primera vez descarga automáticamente Zig 0.15.2 y Capstone en caché local).*
+3. Selecciona tu **`sh2pc.exe`** (Enhanced Edition) cuando te lo pida.
+4. Al terminar:
+   - Se creará `GAME_FILE/sh2_recomp.so`.
+   - Se descargará automáticamente `GAME_FILE/otsmod/` (arreglos de mapa para 3ª persona; si tu sistema no tiene extractor `.rar`, te mostrará el enlace para copiarlos manualmente).
+   - Opcionalmente podrás elegir **Language Packs** (`es_es`, `pt_br`, `pl`, `uk`, `zh_cn`), que se guardan en `GAME_FILE/game/lang/`.
+
+### 2. Instalar el Port en tu Tarjeta SD
+1. Descarga **`SilentHill2-r36s-release-v*.zip`** desde [Releases](https://github.com/brandondiazespinoza/sh2-nx-for-r36-linux-ARM64/releases) y descomprímelo.
+2. Copia `Silent Hill 2.sh` y la carpeta `SilentHill2/` dentro de `ports/` en tu consola:
+   - **R36S (ArkOS / dArkOS):** `/roms/ports/` (o `/ports/`)
+   - **RG35XX Pro (Knulli / ArchR):** `/roms/ports/`
+   - **muOS:** `Silent Hill 2.sh` en `ROMS/PORTS/` y `SilentHill2/` en `ports/`
+3. Copia `GAME_FILE/sh2_recomp.so` dentro de `ports/SilentHill2/sh2_recomp.so` (junto a `sh2`).
+4. *(Opcional, para el mod de 3ª persona)* Copia `GAME_FILE/otsmod/` dentro de `ports/SilentHill2/otsmod/`.
+
+### 3. Copiar los Archivos del Juego
+Copia desde tu PC hacia `ports/SilentHill2/game/`:
+- **`sh2pc.exe`**
+- **`data/`** (carpeta completa)
+- **`sh2e/`** (carpeta completa, o **modo Lite**: deja solo `sh2e/pic/etc/start0*`, `sh2e/menu/mc/savebg*`, `sh2e/sound/` y `sh2e/font/`)
+- *(Opcional)* Copia `GAME_FILE/game/lang/` dentro de `ports/SilentHill2/game/lang/` si descargaste paquetes de idioma.
+
+Abre **Silent Hill 2** desde **Ports**. Para futuras actualizaciones solo usa **Check for Updates** en el menú principal sin volver a compilar `sh2_recomp.so`.
+
+---
+
 ## Repository Layout
 
 - `src/` — Open-source runtime (`win32`, `d3d8`, `game`, `runtime`, `recomp` dispatcher)
