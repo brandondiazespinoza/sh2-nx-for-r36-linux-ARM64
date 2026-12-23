@@ -563,7 +563,7 @@ static void hotkey_check(SDL_GameController *c) {
     if (shot_now && !shot_prev) g_sh2_take_shot = 1;
     shot_prev = shot_now;
 
-    static Uint64 since, quit_at;
+    static Uint64 quit_at;
     Uint64 now = SDL_GetTicks64();
     if (quit_at) {
         if (now - quit_at >= 1500) {
@@ -573,13 +573,12 @@ static void hotkey_check(SDL_GameController *c) {
         }
         return;
     }
-    if (!c || !sel || !st) { since = 0; return; }
-    if (!since) { since = now; return; }
-    if (now - since >= 1000) {
+    if (!c || !sel || !st) return;
+    {
         extern void user32_post_quit(void);
-        rt_log("hotkey: Select+Start held 1s -> WM_QUIT");
+        rt_log("hotkey: Select+Start -> instant WM_QUIT");
         user32_post_quit();
-        quit_at = now;
+        quit_at = now ? now : 1;
     }
 }
 

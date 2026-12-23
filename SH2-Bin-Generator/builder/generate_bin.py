@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Cross-platform Silent Hill 2 sh2_recomp.so Generator (Windows, macOS, Linux).
+"""Cross-platform Silent Hill 2 sh2.bin Generator (Windows, macOS, Linux).
 
 Can be invoked in two ways:
   1. Standalone (macOS / Linux / Windows with Python 3):
        python3 builder/generate_bin.py [optional/path/to/sh2pc.exe]
      Automatically downloads portable Zig 0.15.2 and Capstone 5.0.9 wheel into
      the user's cache dir (no pip/root required), opens a native file picker if
-     sh2pc.exe is not passed, and outputs GAME_FILE/sh2_recomp.so.
+     sh2pc.exe is not passed, and outputs GAME_FILE/sh2.bin.
   2. From generate_bin.ps1 (Windows PowerShell wrapper):
        python.exe builder/generate_bin.py <zig.exe> <sh2pc.exe> <work_dir> <out_bin>
 """
@@ -412,6 +412,127 @@ def build_sh2_bin(zig, game_exe, work, out_bin, extra_pypath=None):
     return 0
 
 
+def _download_file(url, dst_path, timeout=45):
+    req = urllib.request.Request(url, headers={"User-Agent": "sh2-bin-generator"})
+    with urllib.request.urlopen(req, timeout=timeout) as r, open(dst_path, "wb") as f:
+        shutil.copyfileobj(r, f)
+
+
+def fetch_ots_map_fixes(game_file_dir):
+    """Automatically download Zealot OTSMod map fixes into GAME_FILE/otsmod/, with manual fallback."""
+    url = "https://github.com/zealottormunds/sh2cammod/releases/download/v1.0/SH2.Zealot.s.Camera.Mod.v1.2.Free.Camera.rar"
+    ots_dir = os.path.join(game_file_dir, "otsmod")
+    want = ("er01.map", "ob.map", "ob01.map")
+    if all(os.path.isfile(os.path.join(ots_dir, m)) for m in want):
+        print(f"OTS map fixes already present in {ots_dir}")
+        return
+
+    print("\nDownloading 3rd-person camera map fixes (Zealot OTSMod)...")
+    tmp = tempfile.mkdtemp(prefix="sh2-ots-")
+    try:
+        rar_path = os.path.join(tmp, "otsmod.rar")
+        _download_file(url, rar_path, timeout=45)
+        ext_dir = os.path.join(tmp, "ext")
+        os.makedirs(ext_dir, exist_ok=True)
+        extracted = False
+        cmds = [
+            ["tar", "-xf", rar_path, "-C", ext_dir],
+            ["7z", "x", "-y", f"-o{ext_dir}", rar_path],
+            ["unrar", "x", "-o+", rar_path, ext_dir],
+            ["unar", "-f", "-o", ext_dir, rar_path],
+        ]
+        for cmd in cmds:
+            exe = shutil.which(cmd[0])
+            if not exe:
+                continue
+            r = subprocess.run([exe] + cmd[1:], capture_output=True, text=True)
+            if r.returncode == 0:
+                extracted = True
+                break
+        if extracted:
+            found = {}
+            for root, _, files in os.walk(ext_dir):
+                for fn in files:
+                    low = fn.lower()
+                    if low in want:
+                        found[low] = os.path.join(root, fn)
+            if all(m in found for m in want):
+                os.makedirs(ots_dir, exist_ok=True)
+                for m in want:
+                    shutil.copy2(found[m], os.path.join(ots_dir, m))
+                print(f"OK: OTS map fixes saved to {ots_dir}")
+                return
+    except Exception as exc:
+        print(f"Warning: could not auto-download/extract OTS map fixes ({exc}).")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    print(
+        "\n[Manual step if you use 3rd-person Camera Mod]\n"
+        "Could not automatically fetch/extract OTSMod map fixes.\n"
+        "Download SH2.Zealot.s.Camera.Mod.v1.2.Free.Camera.rar manually from:\n"
+        "  https://github.com/zealottormunds/sh2cammod/releases/tag/v1.0\n"
+        "and copy plugins/OTSMod/{er01.map, ob.map, ob01.map} into SilentHill2/otsmod/ on your SD card.\n"
+    )
+
+
+def prompt_language_packs(game_file_dir):
+    """Optionally download Enhanced Edition language packs into GAME_FILE/game/lang/<sub >/."""
+    packs = [
+        ("1", "es_es", "Spanish (Castilian)", "SH2EE_LangPack_Castilian_Spanish.zip"),
+        ("2", "pt_br", "Portuguese (BR)",     "SH2EE_LangPack_Brazilian_Portuguese.zip"),
+        ("3", "pl",    "Polish",              "SH2EE_LangPack_Polish.zip"),
+        ("4", "uk",    "Ukrainian",           "SH2EE_LangPack_Ukrainian.zip"),
+        ("5", "zh_cn", "Chinese (Simp.)",     "SH2EE_LangPack_Chinese_Simplified.zip"),
+    ]
+    print("\nOptional: Enhanced Edition Language Packs (saved to GAME_FILE/game/lang/):")
+    print("  [0] None (skip)")
+    for num, sub, label, _ in packs:
+        print(f"  [{num}] {label:20s} -> lang/{sub}/")
+    print("  [6] All of the above")
+    try:
+        choice = input("Select language pack(s) [e.g. 1 or 1,2 or 6, Enter=0]: ").strip()
+    except EOFError:
+        choice = ""
+    if not choice or choice == "0":
+        return
+
+    tokens = {t.strip() for t in choice.replace(" ", ",").split(",") if t.strip()}
+    selected = packs if "6" in tokens else [p for p in packs if p[0] in tokens]
+    if not selected:
+        return
+
+    lang_base = os.path.join(game_file_dir, "game", "lang")
+    tmp = tempfile.mkdtemp(prefix="sh2-lang-")
+    try:
+        for _, sub, label, zname in selected:
+            url = f"https://enhanced.townofsilenthill.com/files/SH2EE/langpacks/{zname}"
+            zp = os.path.join(tmp, zname)
+            print(f"Downloading {label} ({zname})...")
+            try:
+                _download_file(url, zp, timeout=60)
+                dst_root = os.path.join(lang_base, sub)
+                cnt = 0
+                with zipfile.ZipFile(zp) as z:
+                    for info in z.infolist():
+                        if info.is_dir():
+                            continue
+                        name = info.filename.replace("\\", "/")
+                        if not name.startswith("lang/") or name.endswith("desktop.ini"):
+                            continue
+                        rel = name[len("lang/"):]
+                        out_p = os.path.join(dst_root, *rel.split("/"))
+                        os.makedirs(os.path.dirname(out_p), exist_ok=True)
+                        with z.open(info) as src, open(out_p, "wb") as dst:
+                            dst.write(src.read())
+                        cnt += 1
+                print(f"  OK: {cnt} files -> {dst_root}")
+            except Exception as exc:
+                print(f"  Warning: failed {label}: {exc}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     # Mode A: legacy 4-arg invocation from generate_bin.ps1
     if len(sys.argv) >= 5:
@@ -441,9 +562,14 @@ def main():
 
     work = tempfile.mkdtemp(prefix="sh2-bin-work-")
     try:
-        return build_sh2_bin(zig, os.path.abspath(game_exe), work, out_bin, extra_pypath=extra_pypath)
+        rc = build_sh2_bin(zig, os.path.abspath(game_exe), work, out_bin, extra_pypath=extra_pypath)
     finally:
         shutil.rmtree(work, ignore_errors=True)
+    if rc == 0:
+        game_file_dir = os.path.dirname(out_bin)
+        fetch_ots_map_fixes(game_file_dir)
+        prompt_language_packs(game_file_dir)
+    return rc
 
 
 if __name__ == "__main__":

@@ -7,7 +7,10 @@
 #include <libswscale/swscale.h>
 #include <libavutil/sha.h>
 #include <math.h>
+#include <unistd.h>
 
+#define SH2_PORT_VERSION "v1.0.0"
+#define SH2_GITHUB_API "https://api.github.com/repos/brandondiazespinoza/sh2-nx-for-r36-linux-ARM64/releases/latest"
 #define FADE_MS 700  /* every screen fades in and out */
 #define CW_MAX 1280
 #define CH 720
@@ -232,7 +235,7 @@ static Opt opts[] = {
     {"PS2 Cool Tint",       "SH2_PS2_TINT",      {"1", "0"},                         {"On", "Off"},                                      0, 0, 0, 1, 0},
     {"Controls",            "SH2_PAD_STANDARD",  {"0", "1"},                         {"Classic", "Standard"},                            1, 1, 1, 1, 0},
     {"Audio Mode",          "SH2_MONO",          {"0", "1"},                         {"Stereo", "Mono"},                                 1, 1, 1, 1, 0},
-    {"Camera Mod",          "SH2_CAM_MOD",       {"", "ots", "fps"},                 {"Off", "OTS (3rd)", "First Person"},               0, 0, 0, 1, 0},
+    {"Camera Mod",          "SH2_CAM_MOD",       {"", "ots"},                        {"Off", "OTS (3rd)"},                             0, 0, 0, 1, 0},
     {"Modern Controls",     "SH2_MODERN_CAM",    {"", "1"},                          {"Off", "On"},                                      0, 0, 0, 1, 1},
     {"Camera Sens.",        "SH2_CAM_SENS",      {"0.6", "1.0", "1.4", "1.8", "2.2"}, {"Low (0.6x)", "Normal (1.0x)", "Medium (1.4x)", "High (1.8x)", "Max (2.2x)"}, 1, 1, 1, 1, 1},
     {"Health Cross",        "SH2_DISABLE_RED_CROSS", {"", "1"},                      {"On", "Off"},                                      0, 0, 0, 1, 0},
@@ -344,7 +347,35 @@ static int env_value(const char *line, const char *key, char *val) {
     return 1;
 }
 
+static const char *lang_pack_for_idx[12] = {"none", "none", "none", "none", "none", "none"};
+
+static void populate_installed_lang_packs(void) {
+    static const struct { const char *dir, *slot, *name; } packs[] = {
+        {"es_es", "5", "Spanish (Castilian)"},
+        {"pt_br", "4", "Portuguese (BR)"},
+        {"pl",    "3", "Polish"},
+        {"uk",    "2", "Ukrainian"},
+        {"zh_cn", "0", "Chinese (Simp.)"},
+    };
+    Opt *lo = find_opt("DX_CONFIG_LANGUAGE");
+    if (!lo) return;
+    int k = 6;
+    for (size_t i = 0; i < sizeof(packs) / sizeof(packs[0]) && k < 11; i++) {
+        char path[64];
+        snprintf(path, sizeof path, "lang/%s", packs[i].dir);
+        if (access(path, F_OK) == 0) {
+            lo->vals[k] = packs[i].slot;
+            lo->names[k] = packs[i].name;
+            lang_pack_for_idx[k] = packs[i].dir;
+            k++;
+        }
+    }
+    lo->vals[k] = NULL;
+    lo->names[k] = NULL;
+}
+
 static void ini_load(void) {
+    populate_installed_lang_packs();
     for (int i = 0; i < N_OPTS; i++) opts[i].cur = opts[i].def;
     FILE *f = fopen("sh2e.ini", "r");
     char line[256], val[32];
@@ -393,6 +424,27 @@ static void ini_load(void) {
             }
         }
         o->was = o->cur;
+    }
+    {
+        Opt *lo = find_opt("DX_CONFIG_LANGUAGE");
+        char lp[32] = {0};
+        FILE *ef = fopen("../env.txt", "r");
+        char eline[256];
+        while (ef && fgets(eline, sizeof eline, ef)) env_value(eline, "SH2_LANG_PACK", lp);
+        if (ef) fclose(ef);
+        if (!lp[0]) {
+            const char *ev = getenv("SH2_LANG_PACK");
+            if (ev) snprintf(lp, sizeof lp, "%s", ev);
+        }
+        if (lo && lp[0] && strcmp(lp, "none") != 0) {
+            for (int j = 6; j < n_vals(lo); j++) {
+                if (!strcmp(lang_pack_for_idx[j], lp)) {
+                    lo->cur = j;
+                    lo->was = j;
+                    break;
+                }
+            }
+        }
     }
     detect_preset();
     Opt *p = find_opt("SH2_PRESET");
@@ -446,6 +498,8 @@ static void save_file_opts(const char *path, int want_env) {
     fclose(f);
 }
 
+static void save_env_key(const char *key, const char *val);
+
 static void save_language_ini(void) {
     Opt *lo = find_opt("DX_CONFIG_LANGUAGE");
     if (!lo || lo->cur == lo->was || lo->cur < 0) return;
@@ -453,6 +507,7 @@ static void save_language_ini(void) {
     if (!f) { rt_log("launcher: can't write language.ini"); return; }
     fprintf(f, "SET DX_CONFIG_LANGUAGE %s\n", lo->vals[lo->cur]);
     fclose(f);
+    save_env_key("SH2_LANG_PACK", lang_pack_for_idx[lo->cur] ? lang_pack_for_idx[lo->cur] : "none");
     lo->was = lo->cur;
 }
 
@@ -503,6 +558,16 @@ static void save_env_key(const char *key, const char *val) {
 enum { IN_NONE, IN_UP, IN_DOWN, IN_LEFT, IN_RIGHT, IN_OK, IN_BACK };
 
 static int poll_input(void) {
+    for (int i = 0; i < SDL_NumJoysticks(); i++) {
+        if (!SDL_IsGameController(i)) continue;
+        SDL_GameController *c = SDL_GameControllerFromPlayerIndex(i);
+        if (!c) c = SDL_GameControllerOpen(i);
+        if (c && SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_BACK) &&
+            SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_START)) {
+            sh2_shutdown();
+            exit(0);
+        }
+    }
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
         switch (e.type) {
@@ -565,11 +630,11 @@ static uint32_t *logo_px;
 static int logo_w, logo_h;
 
 static void draw_menu(int sel) {
-    static const char *items[] = {"Play", "Controls", "Options"};
+    static const char *items[] = {"Play", "Controls", "Options", "Check for Updates"};
     for (int i = 0; i < CW * CH; i++) canvas[i] = C_BG;
     if (logo_px) image(logo_px, logo_w, logo_h, (CW - 800) / 2, 85, 800, 800 * logo_h / logo_w);
-    text_c(350, 32, C_DIM, "sh2-nx");
-    for (int i = 0; i < 3; i++) text_c(435 + i * 65, 46, i == sel ? C_SEL : C_TEXT, items[i]);
+    text_c(345, 30, C_DIM, "sh2-nx " SH2_PORT_VERSION);
+    for (int i = 0; i < 4; i++) text_c(405 + i * 58, 42, i == sel ? C_SEL : C_TEXT, items[i]);
     text_c(680, 24, C_DIM, "A: select");
 }
 
@@ -609,7 +674,7 @@ static void fill_rect(int x, int y, int w, int h, uint32_t c) {
                     canvas[(y + py) * CW + x + px] = c;
 }
 
-static void show_notice(const char *msg) {
+static void draw_dialog_box(const char *title, const char *msg, const char *hint) {
     /* Dim background slightly */
     for (int i = 0; i < CW * CH; i++) {
         uint32_t p = canvas[i];
@@ -619,7 +684,7 @@ static void show_notice(const char *msg) {
     const int bx = (CW - bw) / 2, by = (CH - bh) / 2;
     fill_rect(bx - 2, by - 2, bw + 4, bh + 4, C_SEL);
     fill_rect(bx, by, bw, bh, rgb(18, 18, 22));
-    text_c(by + 26, 34, C_SEL, "Notice");
+    text_c(by + 26, 34, C_SEL, title);
 
     /* Word-wrap msg to fit inside bw - 80 px at size 26 */
     char lines[8][128];
@@ -659,7 +724,12 @@ static void show_notice(const char *msg) {
     for (int i = 0; i < n_lines; i++)
         text_c(start_y + i * 38, 26, C_TEXT, lines[i]);
 
-    text_c(by + bh - 44, 24, C_DIM, "Press A or B to continue");
+    if (hint && hint[0]) text_c(by + bh - 44, 24, C_DIM, hint);
+    present(canvas, CW, CH);
+}
+
+static void show_notice(const char *msg) {
+    draw_dialog_box("Notice", msg, "Press A or B to continue");
     for (;;) {
         present(canvas, CW, CH);
         int in = poll_input();
@@ -668,6 +738,142 @@ static void show_notice(const char *msg) {
             return;
         }
     }
+}
+
+static int show_confirm(const char *title, const char *msg) {
+    draw_dialog_box(title, msg, "A: Install    B: Cancel");
+    for (;;) {
+        present(canvas, CW, CH);
+        int in = poll_input();
+        if (in == IN_OK) { sound(SND_OK); return 1; }
+        if (in == IN_BACK) { sound(SND_CURSOR); return 0; }
+    }
+}
+
+static int json_extract_str(const char *json, const char *key, char *out, size_t out_sz) {
+    char pat[64];
+    snprintf(pat, sizeof pat, "\"%s\"", key);
+    const char *p = json;
+    while ((p = strstr(p, pat)) != NULL) {
+        p += strlen(pat);
+        while (*p == ' ' || *p == '\t' || *p == ':') p++;
+        if (*p != '"') continue;
+        p++;
+        size_t i = 0;
+        while (*p && *p != '"' && i + 1 < out_sz) {
+            if (*p == '\\' && p[1]) p++;
+            out[i++] = *p++;
+        }
+        out[i] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+static int safe_shell_str(const char *s) {
+    for (; *s; s++) {
+        unsigned char c = (unsigned char)*s;
+        if (c < 0x21 || c > 0x7E || strchr("'\"\\;$`|&<>()!*", c)) return 0;
+    }
+    return 1;
+}
+
+static void fade(int in);
+
+static void check_for_updates(void) {
+    draw_menu(3);
+    draw_dialog_box("Check for Updates", "Checking GitHub for the latest release...", NULL);
+
+    FILE *fp = popen(
+        "curl -fsSL --max-time 8 -H 'User-Agent: sh2-nx' '" SH2_GITHUB_API "' 2>/dev/null "
+        "|| wget -qO- -T 8 -U 'sh2-nx' '" SH2_GITHUB_API "' 2>/dev/null", "r");
+    if (!fp) {
+        draw_menu(3);
+        show_notice("Could not start curl/wget to check GitHub.");
+        return;
+    }
+    char *buf = malloc(65536);
+    size_t n = 0;
+    if (buf) {
+        while (n + 1 < 65536) {
+            size_t r = fread(buf + n, 1, 65535 - n, fp);
+            if (!r) break;
+            n += r;
+        }
+        buf[n] = 0;
+    }
+    pclose(fp);
+
+    char tag[64] = {0}, url[512] = {0};
+    int ok = buf && n > 0 && json_extract_str(buf, "tag_name", tag, sizeof tag);
+    if (ok && buf) {
+        const char *hit = strstr(buf, "SilentHill2-r36s-release.zip");
+        if (hit) {
+            const char *dl = hit;
+            while (dl > buf && strncmp(dl, "\"browser_download_url\"", 22) != 0) dl--;
+            if (strncmp(dl, "\"browser_download_url\"", 22) == 0)
+                json_extract_str(dl, "browser_download_url", url, sizeof url);
+        }
+    }
+    free(buf);
+
+    draw_menu(3);
+    if (!ok || !safe_shell_str(tag)) {
+        show_notice("Could not reach GitHub. Check your Wi-Fi connection and try again.");
+        return;
+    }
+    if (!strcmp(tag, SH2_PORT_VERSION)) {
+        char msg[160];
+        snprintf(msg, sizeof msg, "You are already on the latest version (%s).", SH2_PORT_VERSION);
+        show_notice(msg);
+        return;
+    }
+    if (!url[0] || !safe_shell_str(url)) {
+        char msg[192];
+        snprintf(msg, sizeof msg, "New version %s found, but release zip asset was not found.", tag);
+        show_notice(msg);
+        return;
+    }
+
+    char prompt[256];
+    snprintf(prompt, sizeof prompt,
+             "Update available: %s (current: %s). Install now? Your saves, game/ and sh2_recomp.so will be kept.",
+             tag, SH2_PORT_VERSION);
+    if (!show_confirm("Update Available", prompt)) return;
+
+    draw_menu(3);
+    draw_dialog_box("Updating...", "Downloading and installing update. Please wait...", NULL);
+
+    char cmd[1280];
+    snprintf(cmd, sizeof cmd,
+        "rm -rf /tmp/sh2_upd.zip /tmp/sh2_upd_dir && "
+        "(curl -fsSL --max-time 90 -o /tmp/sh2_upd.zip '%s' || wget -q -T 90 -O /tmp/sh2_upd.zip '%s') && "
+        "mkdir -p /tmp/sh2_upd_dir && "
+        "(unzip -oq /tmp/sh2_upd.zip -d /tmp/sh2_upd_dir || python3 -m zipfile -e /tmp/sh2_upd.zip /tmp/sh2_upd_dir) && "
+        "cp -f /tmp/sh2_upd_dir/SilentHill2/sh2 ../sh2.new && chmod +x ../sh2.new && mv -f ../sh2.new ../sh2 && "
+        "if [ -d /tmp/sh2_upd_dir/SilentHill2/lib ]; then mkdir -p ../lib && cp -f /tmp/sh2_upd_dir/SilentHill2/lib/* ../lib/; fi && "
+        "for f in Cover.png port.json README.txt env.txt.example; do "
+        "  [ -f \"/tmp/sh2_upd_dir/SilentHill2/$f\" ] && cp -f \"/tmp/sh2_upd_dir/SilentHill2/$f\" \"../$f\"; "
+        "done && "
+        "if [ -f '/tmp/sh2_upd_dir/Silent Hill 2.sh' ] && [ -f '../../Silent Hill 2.sh' ]; then "
+        "  cp -f '/tmp/sh2_upd_dir/Silent Hill 2.sh' '../../Silent Hill 2.sh' && chmod +x '../../Silent Hill 2.sh'; "
+        "fi && "
+        "rm -rf /tmp/sh2_upd.zip /tmp/sh2_upd_dir",
+        url, url);
+
+    int rc = system(cmd);
+    draw_menu(3);
+    if (rc != 0) {
+        system("rm -rf /tmp/sh2_upd.zip /tmp/sh2_upd_dir");
+        show_notice("Update failed during download or extraction. Your existing files were not harmed.");
+        return;
+    }
+
+    show_notice("Update installed! Restarting Silent Hill 2...");
+    fade(0);
+    SDL_Quit();
+    execl("../sh2", "../sh2", ".", (char *)NULL);
+    exit(0);
 }
 
 /* Fades the canvas in from black, or out to black, then leaves it as it was. Input meanwhile is dropped. */
@@ -881,6 +1087,10 @@ static void options(void) {
             if (!strcmp(o->key, "SH2_PRESET")) {
                 apply_preset(o->cur);
             } else {
+                if (!strcmp(o->key, "SH2_CAM_MOD") && !strcmp(o->vals[o->cur], "ots")) {
+                    Opt *mod = find_opt("SH2_MODERN_CAM");
+                    if (mod) mod->cur = 1;
+                }
                 detect_preset();
             }
             sync_modern_cam_visibility();
@@ -894,7 +1104,7 @@ static void options(void) {
             } else if (!strcmp(o->key, "SH2_CAM_MOD") && val[0] != '\0' && !warned_cam) {
                 warned_cam = 1;
                 draw_options(sel);
-                show_notice("This is a feature currently under development; for the time being, it is recommended exclusively for testing purposes.");
+                show_notice("Modern Controls have been enabled by default: Right Stick moves camera & aims, Left Stick moves relative to camera, L2 aims, R2 shoots, L3 sprints, D-Pad Left/Right swaps weapons, D-Pad Up heals. (Under development)");
             } else if (!strcmp(o->key, "SH2_SKIP_LAUNCHER") && !strcmp(val, "1") && !warned_skip) {
                 warned_skip = 1;
                 draw_options(sel);
@@ -935,9 +1145,20 @@ static void splash(const uint8_t *png, const uint8_t *end, Uint64 wait_ms, const
     uint32_t *px = decode(png, end, &w, &h);
     if (!px) { rt_log("launcher: can't decode a splash image"); return; }
     for (int i = 0; i < CW * CH; i++) canvas[i] = rgb(0, 0, 0);
-    int dw = CW, dh = CW * h / w;
-    if (dh > CH) dh = CH, dw = CH * w / h;
-    image(px, w, h, (CW - dw) / 2, (CH - dh) / 2, dw, dh);
+    /* Crop-to-fill so 16:9 splash images with 4:3 safe margins fill 4:3 screens with no black bars. */
+    if (w * CH > h * CW) {
+        int cw = h * CW / CH;
+        int sx = (w - cw) / 2;
+        for (int y = 0; y < h; y++)
+            memmove(px + (size_t)y * cw, px + (size_t)y * w + sx, (size_t)cw * sizeof *px);
+        image(px, cw, h, 0, 0, CW, CH);
+    } else if (w * CH < h * CW) {
+        int ch = w * CH / CW;
+        int sy = (h - ch) / 2;
+        image(px + (size_t)sy * w, w, ch, 0, 0, CW, CH);
+    } else {
+        image(px, w, h, 0, 0, CW, CH);
+    }
     free(px);
     fade(1);
     Uint64 t0 = SDL_GetTicks64();
@@ -966,7 +1187,12 @@ void launcher_run(void) {
     gl_context_open();
     {
         int dww = 0, dwh = 0;
-        SDL_GL_GetDrawableSize(rt_window, &dww, &dwh);
+        SDL_DisplayMode dm;
+        if (SDL_GetCurrentDisplayMode(0, &dm) == 0 && dm.w > 0 && dm.h > 0) {
+            dww = dm.w; dwh = dm.h;
+        } else {
+            SDL_GL_GetDrawableSize(rt_window, &dww, &dwh);
+        }
         if (dww > 0 && dwh > 0) {
             int w = (int)((float)CH * (float)dww / (float)dwh + 0.5f);
             if (w < 960) w = 960;
@@ -992,8 +1218,8 @@ void launcher_run(void) {
         if (dirty) { draw_menu(sel); dirty = 0; }
         present(canvas, CW, CH);
         int in = poll_input();
-        if (in == IN_UP) sel = (sel + 2) % 3, dirty = 1, sound(SND_CURSOR);
-        if (in == IN_DOWN) sel = (sel + 1) % 3, dirty = 1, sound(SND_CURSOR);
+        if (in == IN_UP) sel = (sel + 3) % 4, dirty = 1, sound(SND_CURSOR);
+        if (in == IN_DOWN) sel = (sel + 1) % 4, dirty = 1, sound(SND_CURSOR);
         if (in == IN_OK) sound(SND_OK);
         if (in == IN_OK && sel == 0) { fade(0); break; }
         if (in == IN_OK && sel == 1) {
@@ -1007,6 +1233,10 @@ void launcher_run(void) {
             options();
             draw_menu(sel);
             fade(1);
+        }
+        if (in == IN_OK && sel == 3) {
+            check_for_updates();
+            draw_menu(sel);
         }
     }
     /* leave GL as the game expects a new context: framebuffer 0, nothing bound */

@@ -95,6 +95,63 @@ static void ee_apply_manual_aim_pitch(void) {
 
 
 
+extern void sub_00524B10(void);
+extern void sub_00525320(void);
+
+/* Probe SH2's built-in wall/camera collision at (x, y, z) with sphere radius 50.0f
+ * (mirrors Zealot SH2Plugin.dll @ 0x1000D9A0 using sub_00524B10 + sub_00525320). */
+static int ee_cam_wall_hit(float x, float y, float z) {
+    uint32_t s_eax = g_eax, s_ebx = g_ebx, s_ecx = g_ecx, s_edx = g_edx;
+    uint32_t s_esi = g_esi, s_edi = g_edi, s_ebp = g_ebp, s_esp = g_esp;
+
+    /* Reserve 64 bytes on guest stack: [0x00]=hit_count, [0x04..0x33]=query struct */
+    g_esp -= 64u;
+    uint32_t buf = g_esp;
+    MEM32(buf + 0x00u) = 0u; /* hit_count */
+    uint32_t q = buf + 0x04u;
+    MEM32(q + 0x00u) = 0x301u;
+    MEM32(q + 0x04u) = 2u;
+    MEM32(q + 0x08u) = 0u;
+    MEM32(q + 0x0Cu) = 0u;
+    *(float *)GPTR(q + 0x10u) = x;
+    *(float *)GPTR(q + 0x14u) = y;
+    *(float *)GPTR(q + 0x18u) = z;
+    *(float *)GPTR(q + 0x1Cu) = 1.0f;
+    *(float *)GPTR(q + 0x20u) = 0.0f;
+    *(float *)GPTR(q + 0x24u) = -800.0f;
+    *(float *)GPTR(q + 0x28u) = 0.0f;
+    *(float *)GPTR(q + 0x2Cu) = 50.0f;
+
+    PUSH32(g_esp, 0u);
+    sub_00524B10();
+    uint32_t list = g_eax;
+
+    if (list && list >= 0x00100000u && list < 0x0F000000u) {
+        uint32_t cld = MEM32(list);
+        uint32_t it = list + 8u;
+        int guard = 0;
+        while (cld && guard++ < 64) {
+            uint8_t kind = MEM8(it - 4u);
+            uint32_t a_eax = MEM32(cld + (uint32_t)kind * 4u + 0x60u) + cld;
+            uint32_t a_ebx = MEM32(cld + 0x164u) + cld;
+            g_eax = a_eax;
+            g_ebx = a_ebx;
+            g_esi = buf;
+            PUSH32(g_esp, q);
+            PUSH32(g_esp, 0u);
+            sub_00525320();
+            g_esp += 4u;
+            cld = MEM32(it);
+            it += 8u;
+        }
+    }
+
+    int hits = (int)MEM32(buf + 0x00u);
+    g_eax = s_eax; g_ebx = s_ebx; g_ecx = s_ecx; g_edx = s_edx;
+    g_esi = s_esi; g_edi = s_edi; g_ebp = s_ebp; g_esp = s_esp;
+    return hits > 0;
+}
+
 static void ee_cam_update_tick(void) {
     int mode = cam_mod_mode();
     uint32_t player = MEM32(0x01FB7C80u);
@@ -115,6 +172,18 @@ static void ee_cam_update_tick(void) {
         ee_cam_pitch = 0.06f;
         last_cam_room = room;
         MEM8(0x01F5F16Au) = 1;  /* force projection/FOV refresh on room change (e.g. Observation Deck) */
+    }
+    /* Override per-room narrow/telephoto FOV (e.g. Observation Deck) with Zealot OTS FOV (70 deg). */
+    {
+        const float ots_fov = 444.44f;  /* 2000 - (70/90)*2000 (Zealot OTSMod VFOV=70) */
+        if (MEMF(0x01F80FC0u) > ots_fov + 1.0f || MEMF(0x01F80FC0u) < ots_fov - 1.0f) {
+            MEMF(0x01F80FC0u) = ots_fov;
+        }
+        float cur_fov = MEMF(0x01F5EE98u);
+        if (cur_fov > ots_fov + 1.0f || cur_fov < ots_fov - 1.0f) {
+            MEMF(0x01F5EE98u) = ots_fov;
+            MEM8(0x01F5F16Au) = 1;
+        }
     }
 
     int lx = 0, ly = 0;
@@ -198,6 +267,58 @@ static void ee_cam_update_tick(void) {
         ee_cam_tgt[0] = jx + fx * 1200.0f + rx * shoulder_r;
         ee_cam_tgt[1] = (jy - 760.0f) + fy * 1200.0f;
         ee_cam_tgt[2] = jz + fz * 1200.0f + rz * shoulder_r;
+
+        /* Camera wall collision: raycast from James's right shoulder (outside his head/torso)
+         * toward desired eye, and keep the camera outside James's body cylinder. */
+        {
+            float sx = jx + rx * shoulder_r;
+            float sy_pos = jy - 820.0f;
+            float sz = jz + rz * shoulder_r;
+            if (ee_cam_wall_hit(sx, sy_pos, sz)) {
+                /* Shoulder is inside a wall (e.g. tight doorway): fall back to above James's head. */
+                sx = jx;
+                sy_pos = jy - 1080.0f;
+                sz = jz;
+            }
+            const float dx = ee_cam_eye[0] - sx;
+            const float dy = ee_cam_eye[1] - sy_pos;
+            const float dz_pos = ee_cam_eye[2] - sz;
+            const int steps = 32;
+            if (!ee_cam_wall_hit(sx, sy_pos, sz)) {
+                int last_ok = 0;
+                for (int i = 1; i <= steps; i++) {
+                    float t = (float)i / (float)steps;
+                    if (ee_cam_wall_hit(sx + dx * t, sy_pos + dy * t, sz + dz_pos * t)) break;
+                    last_ok = i;
+                }
+                if (last_ok < steps) {
+                    float t = (float)last_ok / (float)steps;
+                    ee_cam_eye[0] = sx + dx * t;
+                    ee_cam_eye[1] = sy_pos + dy * t;
+                    ee_cam_eye[2] = sz + dz_pos * t;
+                }
+            }
+            /* Keep camera outside James's head/torso cylinder (radius 170, y in [jy-1020, jy]). */
+            float bx = ee_cam_eye[0] - jx;
+            float bz = ee_cam_eye[2] - jz;
+            float bdist2 = bx * bx + bz * bz;
+            const float min_r = 170.0f;
+            if (bdist2 < min_r * min_r && ee_cam_eye[1] > jy - 1020.0f) {
+                if (bdist2 > 1.0f) {
+                    float inv = min_r / sqrtf(bdist2);
+                    float px = jx + bx * inv;
+                    float pz = jz + bz * inv;
+                    if (!ee_cam_wall_hit(px, ee_cam_eye[1], pz)) {
+                        ee_cam_eye[0] = px;
+                        ee_cam_eye[2] = pz;
+                    } else {
+                        ee_cam_eye[1] = jy - 1080.0f;
+                    }
+                } else {
+                    ee_cam_eye[1] = jy - 1080.0f;
+                }
+            }
+        }
     }
 
     *(float *)GPTR(0x01F8122Cu) = ee_cam_eye[0];
