@@ -1,7 +1,12 @@
 # Silent Hill 2: Enhanced Edition — PortMaster (ARM64)
 
-Clean-room static recompilation port of **Silent Hill 2 PC (Enhanced Edition)** for Linux ARM64 handhelds (**R36S**, **RG35XX Pro**, ArkOS, dArkOS, Knulli, muOS).
+Clean-room static recompilation port of **Silent Hill 2 PC (Enhanced Edition)** for Linux ARM64 handhelds (**R36S**, **RG35XX Pro**, ArkOS, dArkOS, Knulli, muOS, ArchR).
 
+### Credits / Créditos — `sh2-nx` by [cutarev](https://github.com/cutarev/sh2-nx/commits?author=cutarev)
+This port is based on **[`sh2-nx`](https://github.com/cutarev/sh2-nx/commits?author=cutarev)** by **cutarev** — the original clean-room static recompilation of *Silent Hill 2 PC* for Nintendo Switch and Linux built on `xboxrecomp`, featuring a custom Win32/D3D8-to-OpenGL translation layer, SDL2 input, FFmpeg Bink playback, CRI ADX audio, and Enhanced Edition hooks. Without cutarev's foundational work, this ARM64 handheld port would not exist.
+
+> **AI-Assisted Development / Desarrollo asistido por IA:** This Linux ARM64 PortMaster adaptation (including OpenGL ES 3.2 tuning, split `sh2` + `sh2_recomp.so` architecture, launcher, OTA updater, and camera/control additions) was created with the assistance of AI.
+>
 > **Legal / Clean-Room Notice:** This repository contains **zero** proprietary Konami binaries, recompiled game code, or game assets. Users must supply their own legal copy of `sh2pc.exe` (Enhanced Edition) and game data.
 
 ---
