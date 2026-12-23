@@ -1,6 +1,6 @@
 build/
 GAME_FILE/
-game/
+/game/
 *.bin
 *.so
 *.so.*
