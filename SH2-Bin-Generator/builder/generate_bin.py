@@ -540,7 +540,12 @@ def main():
         game_exe = os.path.abspath(sys.argv[2])
         work = os.path.abspath(sys.argv[3])
         out_bin = os.path.abspath(sys.argv[4])
-        return build_sh2_bin(zig, game_exe, work, out_bin)
+        rc = build_sh2_bin(zig, game_exe, work, out_bin)
+        if rc == 0:
+            game_file_dir = os.path.dirname(out_bin)
+            fetch_ots_map_fixes(game_file_dir)
+            prompt_language_packs(game_file_dir)
+        return rc
 
     # Mode B: cross-platform standalone invocation (Windows / macOS / Linux)
     print("==========================================================")
