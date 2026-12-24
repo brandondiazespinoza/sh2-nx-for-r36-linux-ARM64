@@ -807,12 +807,16 @@ static void check_for_updates(void) {
     char tag[64] = {0}, url[512] = {0};
     int ok = buf && n > 0 && json_extract_str(buf, "tag_name", tag, sizeof tag);
     if (ok && buf) {
-        const char *hit = strstr(buf, "SilentHill2-r36s-release");
-        if (hit) {
-            const char *dl = hit;
-            while (dl > buf && strncmp(dl, "\"browser_download_url\"", 22) != 0) dl--;
-            if (strncmp(dl, "\"browser_download_url\"", 22) == 0)
-                json_extract_str(dl, "browser_download_url", url, sizeof url);
+        const char *p = buf;
+        while ((p = strstr(p, "\"browser_download_url\"")) != NULL) {
+            char cand[512] = {0};
+            if (json_extract_str(p, "browser_download_url", cand, sizeof cand) &&
+                strstr(cand, "SilentHill2-r36s-release") &&
+                strstr(cand, ".zip")) {
+                snprintf(url, sizeof url, "%s", cand);
+                break;
+            }
+            p += 22;
         }
     }
     free(buf);
