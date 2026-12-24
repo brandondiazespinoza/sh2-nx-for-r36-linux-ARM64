@@ -9,7 +9,7 @@
 #include <math.h>
 #include <unistd.h>
 
-#define SH2_PORT_VERSION "v1.0.2"
+#define SH2_PORT_VERSION "v1.0.3"
 #define SH2_GITHUB_API "https://api.github.com/repos/brandondiazespinoza/sh2-nx-for-r36-linux-ARM64/releases/latest"
 #define FADE_MS 700  /* every screen fades in and out */
 #define CW_MAX 1280
@@ -900,7 +900,7 @@ static void check_for_updates(void) {
         return;
     }
 
-    show_notice("Update installed! Restarting Silent Hill 2...");
+    show_notice("Update installed! Please relaunch Silent Hill 2.");
     fade(0);
     SDL_Quit();
     execl("../sh2", "../sh2", ".", (char *)NULL);
