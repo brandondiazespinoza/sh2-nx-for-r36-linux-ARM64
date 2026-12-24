@@ -49,9 +49,12 @@ static int sh2e_enabled(const char *rel) {  /* rel: path after "data/" */
         if (f) fclose(f);
         if (n_on) rt_log("sh2e: %d mod folders enabled", n_on);
     }
-    /* The title and save screens always take the Enhanced Edition's pictures: tools/patch_exe.py lays
-     * them out for that 2732x2048 art, and the original pictures come out misplaced. */
-    if (!strncasecmp(rel, "pic/etc/start0", 14) || !strncasecmp(rel, "menu/mc/savebg", 14)) return 1;
+    /* Title, save, and Konami/Team Silent logo screens always use Enhanced Edition art when present. */
+    if (!strncasecmp(rel, "pic/etc/start0", 14) ||
+        !strncasecmp(rel, "pic/etc/konami", 14) ||
+        !strncasecmp(rel, "pic/etc/kcet", 12) ||
+        !strncasecmp(rel, "pic/etc/splash_logo", 19) ||
+        !strncasecmp(rel, "menu/mc/savebg", 14)) return 1;
     size_t cl = strcspn(rel, "/");
     for (int i = 0; i < n_on; i++)
         if (strlen(on[i]) == cl && !strncasecmp(on[i], rel, cl)) return 1;
