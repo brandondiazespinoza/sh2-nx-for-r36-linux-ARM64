@@ -9,7 +9,7 @@
 #include <math.h>
 #include <unistd.h>
 
-#define SH2_PORT_VERSION "v1.0.1"
+#define SH2_PORT_VERSION "v1.0.2"
 #define SH2_GITHUB_API "https://api.github.com/repos/brandondiazespinoza/sh2-nx-for-r36-linux-ARM64/releases/latest"
 #define FADE_MS 700  /* every screen fades in and out */
 #define CW_MAX 1280
