@@ -844,28 +844,52 @@ static void check_for_updates(void) {
     draw_menu(3);
     draw_dialog_box("Updating...", "Downloading and installing update. Please wait...", NULL);
 
-    char cmd[1280];
+    char cmd[1536];
     snprintf(cmd, sizeof cmd,
         "rm -rf /tmp/sh2_upd.zip /tmp/sh2_upd_dir && "
-        "(curl -fsSL --max-time 90 -o /tmp/sh2_upd.zip '%s' || wget -q -T 90 -O /tmp/sh2_upd.zip '%s') && "
+        "(curl -fsSL --max-time 120 -o /tmp/sh2_upd.zip '%s' || wget -q -T 120 -O /tmp/sh2_upd.zip '%s')",
+        url, url);
+    int rc = system(cmd);
+    if (rc != 0) {
+        rt_log("updater: download failed rc=%d url=%s", rc, url);
+        system("rm -rf /tmp/sh2_upd.zip /tmp/sh2_upd_dir");
+        draw_menu(3);
+        show_notice("Update failed during download. Check your Wi-Fi and try again.");
+        return;
+    }
+
+    snprintf(cmd, sizeof cmd,
         "mkdir -p /tmp/sh2_upd_dir && "
-        "(unzip -oq /tmp/sh2_upd.zip -d /tmp/sh2_upd_dir || python3 -m zipfile -e /tmp/sh2_upd.zip /tmp/sh2_upd_dir) && "
-        "cp -f /tmp/sh2_upd_dir/SilentHill2/sh2 ../sh2.new && chmod +x ../sh2.new && mv -f ../sh2.new ../sh2 && "
+        "(unzip -oq /tmp/sh2_upd.zip -d /tmp/sh2_upd_dir || "
+        "busybox unzip -oq /tmp/sh2_upd.zip -d /tmp/sh2_upd_dir || "
+        "python3 -m zipfile -e /tmp/sh2_upd.zip /tmp/sh2_upd_dir)");
+    rc = system(cmd);
+    if (rc != 0) {
+        rt_log("updater: extract failed rc=%d", rc);
+        system("rm -rf /tmp/sh2_upd.zip /tmp/sh2_upd_dir");
+        draw_menu(3);
+        show_notice("Update failed during extraction (no unzip/python3).");
+        return;
+    }
+
+    snprintf(cmd, sizeof cmd,
+        "cp -f /tmp/sh2_upd_dir/SilentHill2/sh2 ../sh2.new && "
+        "(chmod +x ../sh2.new 2>/dev/null || true) && "
+        "mv -f ../sh2.new ../sh2 && "
         "if [ -d /tmp/sh2_upd_dir/SilentHill2/lib ]; then mkdir -p ../lib && cp -f /tmp/sh2_upd_dir/SilentHill2/lib/* ../lib/; fi && "
         "for f in Cover.png port.json README.txt env.txt.example; do "
-        "  [ -f \"/tmp/sh2_upd_dir/SilentHill2/$f\" ] && cp -f \"/tmp/sh2_upd_dir/SilentHill2/$f\" \"../$f\"; "
+        "  if [ -f \"/tmp/sh2_upd_dir/SilentHill2/$f\" ]; then cp -f \"/tmp/sh2_upd_dir/SilentHill2/$f\" \"../$f\"; fi; "
         "done && "
         "if [ -f '/tmp/sh2_upd_dir/Silent Hill 2.sh' ] && [ -f '../../Silent Hill 2.sh' ]; then "
-        "  cp -f '/tmp/sh2_upd_dir/Silent Hill 2.sh' '../../Silent Hill 2.sh' && chmod +x '../../Silent Hill 2.sh'; "
-        "fi && "
-        "rm -rf /tmp/sh2_upd.zip /tmp/sh2_upd_dir",
-        url, url);
-
-    int rc = system(cmd);
+        "  cp -f '/tmp/sh2_upd_dir/Silent Hill 2.sh' '../../Silent Hill 2.sh' && (chmod +x '../../Silent Hill 2.sh' 2>/dev/null || true); "
+        "fi; "
+        "rm -rf /tmp/sh2_upd.zip /tmp/sh2_upd_dir");
+    rc = system(cmd);
     draw_menu(3);
     if (rc != 0) {
+        rt_log("updater: install/copy failed rc=%d", rc);
         system("rm -rf /tmp/sh2_upd.zip /tmp/sh2_upd_dir");
-        show_notice("Update failed during download or extraction. Your existing files were not harmed.");
+        show_notice("Update failed while copying files. Your existing files were not harmed.");
         return;
     }
 
