@@ -859,10 +859,10 @@ static void check_for_updates(void) {
     }
 
     snprintf(cmd, sizeof cmd,
-        "mkdir -p /tmp/sh2_upd_dir && "
-        "(unzip -oq /tmp/sh2_upd.zip -d /tmp/sh2_upd_dir || "
-        "busybox unzip -oq /tmp/sh2_upd.zip -d /tmp/sh2_upd_dir || "
-        "python3 -m zipfile -e /tmp/sh2_upd.zip /tmp/sh2_upd_dir)");
+        "mkdir -p /tmp/sh2_upd_dir && cd /tmp/sh2_upd_dir && "
+        "(unzip -oq /tmp/sh2_upd.zip || "
+        "busybox unzip -oq /tmp/sh2_upd.zip || "
+        "python3 -m zipfile -e /tmp/sh2_upd.zip .)");
     rc = system(cmd);
     if (rc != 0) {
         rt_log("updater: extract failed rc=%d", rc);
@@ -873,6 +873,9 @@ static void check_for_updates(void) {
     }
 
     snprintf(cmd, sizeof cmd,
+        "if [ ! -f /tmp/sh2_upd_dir/SilentHill2/sh2 ]; then "
+        "  echo 'updater: missing sh2 in /tmp/sh2_upd_dir:' >&2; ls -la /tmp/sh2_upd_dir >&2; exit 2; "
+        "fi && "
         "cp -f /tmp/sh2_upd_dir/SilentHill2/sh2 ../sh2.new && "
         "(chmod +x ../sh2.new 2>/dev/null || true) && "
         "mv -f ../sh2.new ../sh2 && "
